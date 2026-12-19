@@ -23,6 +23,8 @@ Vercel is the creator of Next.js and provides the absolute best hosting for it, 
 1. Import your repository into Vercel and set the Root Directory to `client`.
 2. Add your Environment Variables:
    - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
+   - `CLERK_SECRET_KEY`
+   - `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in` and `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up`
    - `NEXT_PUBLIC_API_URL` (Point this to your Render backend URL)
    - `NEXT_PUBLIC_APP_DOMAIN` (Your main app domain, e.g. `yourapp.com`)
 
@@ -33,7 +35,7 @@ To allow a user to use `john.com` instead of `yourapp.com/john`, the app include
 Your users will add a CNAME or A-record to their DNS provider pointing to your Vercel IP. You then use the [Vercel Domains API](https://vercel.com/docs/rest-api/endpoints#add-a-domain-to-a-project) to programmatically add `john.com` to your Vercel project when they configure it in your dashboard.
 
 ### Step B: Next.js Proxy (`client/src/proxy.ts`)
-The proxy intercepts incoming custom-domain requests and rewrites them under the hood:
+The proxy intercepts incoming custom-domain requests and rewrites them under the hood. Public portfolio pages never load Clerk, so they work on any domain:
 
 ```typescript
 // The implemented proxy calls:

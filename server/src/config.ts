@@ -27,7 +27,7 @@ export const config = {
   uploadRateWindowMin: toInt(process.env.UPLOAD_RATE_WINDOW_MIN, 15)
 };
 
-export const THEMES = ['minimalist', 'cyberpunk'] as const;
+export const THEMES = ['minimalist', 'editorial', 'blueprint', 'cyberpunk'] as const;
 export type Theme = (typeof THEMES)[number];
 
 // Slugs that would collide with frontend routes (e.g. /dashboard) and must never be claimed.

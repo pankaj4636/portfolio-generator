@@ -61,19 +61,26 @@ Errors are always JSON: `{ "error": "message" }` with a meaningful status (400 v
 
 ### 2. Frontend Setup
 
-Navigate to the client directory:
 ```bash
 cd client
 npm install
+cp .env.example .env.local   # then fill in the Clerk keys
+npm run dev                  # http://localhost:3000
 ```
 
-Run the frontend development server:
-```bash
-npm run dev
-```
-*(The application will be available at http://localhost:3000)*
+The frontend is Next.js 16 (App Router) + Tailwind CSS 4 + Clerk. Pages:
 
-Optional frontend environment variables can be placed in `client/.env.local`:
+| Route | What it is |
+| --- | --- |
+| `/` | Landing page with a live theme switcher |
+| `/dashboard` | Your portfolios, upload a new resume |
+| `/dashboard/:id` | Editor: content form, theme picker and publish settings beside a live desktop/phone preview (Ctrl/Cmd+S saves) |
+| `/:username` | Public portfolio (server-rendered, SEO metadata + JSON-LD, no Clerk on the page) |
+| `/examples/:theme` | Example portfolio for each theme |
+
+Themes: **Swiss** (`minimalist`), **Editorial**, **Blueprint** and **Neon** (`cyberpunk`). Each lives in `client/src/components/portfolio/themes/`.
+
+Frontend environment variables go in `client/.env.local`:
 ```env
 NEXT_PUBLIC_API_URL="http://localhost:5000"
 NEXT_PUBLIC_APP_DOMAIN="localhost:3000"

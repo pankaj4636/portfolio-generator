@@ -28,7 +28,7 @@ describe('health & routing', () => {
     assert.ok(res.body.error);
   });
   it('lists themes', async () => {
-    assert.deepEqual((await request(app).get('/api/resume/themes')).body.themes, ['minimalist', 'cyberpunk']);
+    assert.deepEqual((await request(app).get('/api/resume/themes')).body.themes, ['minimalist', 'editorial', 'blueprint', 'cyberpunk']);
   });
 });
 
