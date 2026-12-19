@@ -30,6 +30,8 @@ model Portfolio {
   theme        String   @default("minimalist")
   customDomain String?  @unique
   data         Json // Stores the parsed resume JSON
+  isPublished  Boolean  @default(true)
+  viewCount    Int      @default(0)
   userId       String
   templateId   String?
   createdAt    DateTime @default(now())
@@ -37,4 +39,6 @@ model Portfolio {
 
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   template Template? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
 }

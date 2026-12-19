@@ -18,33 +18,46 @@ A full-stack SaaS application that transforms standard resumes into stunning int
 
 ### 1. Backend Setup
 
-Navigate to the server directory:
 ```bash
 cd server
 npm install
-```
-
-Set up your environment variables:
-Create a `.env` file in the `/server` directory and add your database URL:
-```env
-DATABASE_URL="postgresql://johndoe:randompassword@localhost:5432/mydb?schema=public"
-PORT=5000
-GEMINI_API_KEY="your_gemini_api_key"
-CLERK_SECRET_KEY="sk_test_..."
-CLERK_PUBLISHABLE_KEY="pk_test_..."
-```
-
-Push the Prisma schema to the database and generate the client:
-```bash
-npx prisma db push
+cp .env.example .env      # then fill in DATABASE_URL, CLERK_*, GEMINI_API_KEY
+npx prisma db push        # create/update tables (also adds new columns safely)
 npx prisma generate
+npm run dev               # http://localhost:5000
 ```
 
-Run the development server:
-```bash
-npm run dev
-```
-*(The API will be available at http://localhost:5000)*
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Hot-reloading dev server |
+| `npm run build` | `prisma generate` + compile TypeScript to `dist/` |
+| `npm start` | Run the compiled server |
+| `npm test` | 21 API/validation tests against a throwaway embedded PostgreSQL (no Clerk/Gemini keys needed) |
+| `npm run typecheck` | Type-check only |
+
+See [`server/.env.example`](server/.env.example) for all options (model, CORS, upload limits, rate limits).
+
+#### API reference (`/api/resume`)
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/themes` | – | Available themes |
+| POST | `/upload` | ✓ | Multipart field `resume` (PDF) → parses with Gemini, creates a portfolio (201) |
+| GET | `/portfolios` | ✓ | Your portfolios (summary list) |
+| GET | `/portfolio/:id` | owner | Full portfolio |
+| PUT | `/portfolio/:id/data` | owner | `{ data }` – edited resume content (validated & sanitised) |
+| PUT | `/portfolio/:id/theme` | owner | `{ theme }` |
+| PUT | `/portfolio/:id/slug` | owner | `{ slug }` – change public URL |
+| GET | `/slug-available/:slug` | ✓ | `{ available, reason? }` |
+| PUT | `/portfolio/:id/domain` | owner | `{ domain }` (or `null` to remove) |
+| PUT | `/portfolio/:id/publish` | owner | `{ isPublished }` |
+| DELETE | `/portfolio/:id` | owner | Delete portfolio |
+| GET | `/portfolio/slug/:slug` | – | Public portfolio (published only; counts a view unless `?track=0`) |
+| GET | `/portfolio/domain/:domain` | – | `{ slug }` for custom-domain routing |
+
+Health checks: `GET /health` (process) and `GET /health/ready` (database).
+
+Errors are always JSON: `{ "error": "message" }` with a meaningful status (400 validation, 401, 403, 404, 409 conflict, 413 too large, 422 unreadable PDF, 429 rate-limited, 502/503 AI service).
 
 ### 2. Frontend Setup
 
@@ -65,6 +78,7 @@ Optional frontend environment variables can be placed in `client/.env.local`:
 NEXT_PUBLIC_API_URL="http://localhost:5000"
 NEXT_PUBLIC_APP_DOMAIN="localhost:3000"
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="pk_test_..."
+CLERK_SECRET_KEY="sk_test_..."
 ```
 
 ## MVP Flow
@@ -72,3 +86,4 @@ NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="pk_test_..."
 - Upload a PDF resume. The backend parses it with Gemini (Google GenAI) structured output and saves it to PostgreSQL through Prisma.
 - Review/edit the extracted content, choose a theme, then open the generated public portfolio URL.
 - Public portfolios render at `/:username`, where `username` is the generated portfolio slug.
+- Manage everything from the dashboard: change URL, connect a custom domain, publish/unpublish, see view counts, delete.

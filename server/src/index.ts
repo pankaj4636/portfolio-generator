@@ -1,39 +1,31 @@
-import express from 'express';
-import cors from 'cors';
-import dotenv from 'dotenv';
-import multer from 'multer';
-import resumeRoutes from './routes/resume';
+import { config } from './config';
+import { createApp } from './app';
+import { pool, prisma } from './lib/prisma';
 
-dotenv.config({ override: true });
+const missing = ['DATABASE_URL', 'CLERK_SECRET_KEY', 'CLERK_PUBLISHABLE_KEY'].filter((key) => !process.env[key]);
+if (missing.length) {
+  console.error(`Missing required environment variables: ${missing.join(', ')}`);
+  process.exit(1);
+}
+if (!config.geminiApiKey) {
+  console.warn('GEMINI_API_KEY is not set: resume uploads will fail until it is configured.');
+}
 
-const app = express();
-const port = process.env.PORT || 5000;
+const app = createApp();
 
-app.use(cors());
-app.use(express.json());
-
-app.use('/api/resume', resumeRoutes);
-
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok' });
+const server = app.listen(config.port, () => {
+  console.log(`Server is running on port ${config.port} (Gemini model: ${config.geminiModel})`);
 });
 
-app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
-  if (res.headersSent) {
-    next(err);
-    return;
-  }
+const shutdown = (signal: string) => {
+  console.log(`${signal} received, shutting down…`);
+  server.close(async () => {
+    await prisma.$disconnect().catch(() => undefined);
+    await pool.end().catch(() => undefined);
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(1), 10_000).unref();
+};
 
-  if (err instanceof multer.MulterError) {
-    res.status(400).json({ error: err.message });
-    return;
-  }
-
-  const message = err instanceof Error ? err.message : 'Unexpected server error';
-  const status = message === 'Unauthenticated' ? 401 : 500;
-  res.status(status).json({ error: status === 401 ? 'Unauthenticated. Please sign in.' : message });
-});
-
-app.listen(port, () => {
-  console.log(`Server is running on port ${port}`);
-});
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));

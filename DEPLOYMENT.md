@@ -4,14 +4,19 @@ To push your Full-Stack SaaS into production and allow users to map their own cu
 
 ## 1. Backend Deployment (Render / Railway)
 Your Node.js/Express backend should be hosted on a persistent server platform like Render.
-1. Connect your GitHub repo to Render and deploy as a **Web Service**.
-2. **Build Command:** `npm install && npx prisma generate && npx tsc`
+1. Connect your GitHub repo to Render and deploy as a **Web Service** with Root Directory `server`.
+2. **Build Command:** `npm ci && npm run build && npx prisma db push`
 3. **Start Command:** `node dist/index.js`
 4. Add your Environment Variables:
    - `DATABASE_URL` (Your production PostgreSQL URL)
    - `GEMINI_API_KEY`
    - `CLERK_SECRET_KEY` (From your Clerk Dashboard)
    - `CLERK_PUBLISHABLE_KEY`
+   - `NODE_ENV=production`
+   - `CORS_ORIGIN` (your frontend URL, e.g. `https://yourapp.com`)
+   - `APP_DOMAIN` (e.g. `yourapp.com`)
+   - Optional: `GEMINI_MODEL` (default `gemini-3.5-flash`)
+5. **Health Check Path:** `/health/ready`
 
 ## 2. Frontend Deployment (Vercel)
 Vercel is the creator of Next.js and provides the absolute best hosting for it, especially for our Custom Domains feature.
